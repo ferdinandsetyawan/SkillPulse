@@ -1,13 +1,13 @@
 package com.skillpulse.app.ui.screens.splash
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,7 +28,7 @@ fun SplashScreen(
     onNavigateToHome: () -> Unit
 ) {
     LaunchedEffect(Unit) {
-        delay(900)
+        delay(1200)
         when {
             currentUser == null -> onNavigateToSignIn()
             !currentUser.onboardingCompleted -> onNavigateToIntroQuiz()
@@ -36,22 +36,23 @@ fun SplashScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         CornerWaveBackground(showTopLeft = true, showBottomRight = true)
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            SkillPulseBookMarkIcon(size = 88.dp)
-            Spacer(Modifier.height(8.dp))
-            SkillPulseWordmark(fontSizeSp = 53)
-            Spacer(Modifier.height(26.dp))
-            CircularProgressIndicator(
-                modifier = Modifier.size(26.dp),
-                strokeWidth = 2.5.dp,
-                color = MaterialTheme.colorScheme.primary
+            SkillPulseBookMarkIcon(
+                size = 104.dp,
+                modifier = Modifier.offset(x = 6.dp)
             )
+            Spacer(Modifier.height(6.dp))
+            SkillPulseWordmark(fontSizeSp = 53)
         }
     }
 }

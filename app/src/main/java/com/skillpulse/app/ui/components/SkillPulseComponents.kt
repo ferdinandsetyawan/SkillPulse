@@ -1,7 +1,7 @@
 package com.skillpulse.app.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -63,9 +64,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -80,6 +82,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.skillpulse.app.R
 import com.skillpulse.app.ui.theme.InterFontFamily
 import com.skillpulse.app.ui.theme.NunitoBrandFontFamily
 
@@ -132,41 +135,16 @@ fun SkillPulseWordmark(
 @Composable
 fun SkillPulseBookMarkIcon(
     modifier: Modifier = Modifier,
-    size: Dp = 64.dp
+    size: Dp = 104.dp
 ) {
-    val primary = MaterialTheme.colorScheme.primary
-    val secondary = MaterialTheme.colorScheme.secondary
-    val tint = MaterialTheme.colorScheme.primaryContainer
-    Canvas(modifier = modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-
-        val leftPage = Path().apply {
-            moveTo(w * 0.14f, h * 0.48f)
-            quadraticTo(w * 0.30f, h * 0.44f, w * 0.47f, h * 0.56f)
-            lineTo(w * 0.47f, h * 0.84f)
-            quadraticTo(w * 0.30f, h * 0.75f, w * 0.14f, h * 0.78f)
-            close()
-        }
-        drawPath(leftPage, color = primary)
-
-        val rightPage = Path().apply {
-            moveTo(w * 0.86f, h * 0.36f)
-            quadraticTo(w * 0.67f, h * 0.36f, w * 0.53f, h * 0.56f)
-            lineTo(w * 0.53f, h * 0.84f)
-            quadraticTo(w * 0.68f, h * 0.70f, w * 0.86f, h * 0.68f)
-            close()
-        }
-        drawPath(rightPage, color = secondary)
-
-        val ribbon = Path().apply {
-            moveTo(w * 0.20f, h * 0.35f)
-            cubicTo(w * 0.35f, h * 0.16f, w * 0.56f, h * 0.32f, w * 0.74f, h * 0.18f)
-            cubicTo(w * 0.68f, h * 0.36f, w * 0.46f, h * 0.46f, w * 0.20f, h * 0.35f)
-            close()
-        }
-        drawPath(ribbon, color = tint)
-    }
+    Image(
+        painter = painterResource(id = R.drawable.ic_skillpulse_logo),
+        contentDescription = "SkillPulse logo",
+        contentScale = ContentScale.Fit,
+        modifier = modifier
+            .width(size)
+            .aspectRatio(104f / 88f)
+    )
 }
 
 @Composable
@@ -175,38 +153,31 @@ fun CornerWaveBackground(
     showBottomRight: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val waveFill = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f)
-    val waveStroke = MaterialTheme.colorScheme.primary.copy(alpha = 0.32f)
-    Canvas(modifier = modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
+    val waveTint = ColorFilter.tint(MaterialTheme.colorScheme.primaryContainer)
+    Box(modifier = modifier.fillMaxSize()) {
         if (showTopLeft) {
-            val fillPath = Path().apply {
-                moveTo(0f, 0f)
-                lineTo(w * 0.52f, 0f)
-                cubicTo(w * 0.42f, h * 0.10f, w * 0.20f, h * 0.08f, 0f, h * 0.20f)
-                close()
-            }
-            val linePath = Path().apply {
-                moveTo(w * 0.60f, 0f)
-                cubicTo(w * 0.48f, h * 0.12f, w * 0.24f, h * 0.10f, 0f, h * 0.24f)
-            }
-            drawPath(fillPath, color = waveFill)
-            drawPath(linePath, color = waveStroke, style = Stroke(width = 3f))
+            Image(
+                painter = painterResource(id = R.drawable.bg_splash_wave_top),
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                colorFilter = waveTint,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth(0.57f)
+                    .aspectRatio(244f / 156f)
+            )
         }
         if (showBottomRight) {
-            val fillPath = Path().apply {
-                moveTo(w, h)
-                lineTo(w * 0.42f, h)
-                cubicTo(w * 0.55f, h * 0.88f, w * 0.78f, h * 0.90f, w, h * 0.76f)
-                close()
-            }
-            val linePath = Path().apply {
-                moveTo(w * 0.34f, h)
-                cubicTo(w * 0.49f, h * 0.85f, w * 0.74f, h * 0.87f, w, h * 0.72f)
-            }
-            drawPath(fillPath, color = waveFill)
-            drawPath(linePath, color = waveStroke, style = Stroke(width = 3f))
+            Image(
+                painter = painterResource(id = R.drawable.bg_splash_wave_bottom),
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                colorFilter = waveTint,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .fillMaxWidth(0.575f)
+                    .aspectRatio(247f / 185f)
+            )
         }
     }
 }

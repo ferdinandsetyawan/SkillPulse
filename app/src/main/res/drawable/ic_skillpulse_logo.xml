@@ -1,0 +1,48 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="104dp"
+    android:height="88dp"
+    android:viewportWidth="104"
+    android:viewportHeight="88">
+    <!-- Left page (#8088E5) -->
+    <group
+        android:translateX="0.5"
+        android:translateY="53.86">
+        <path
+            android:fillColor="#8088E5"
+            android:pathData="M0,3.786 C0,1.558 1.916,-0.195 4.134,0.017 C19.487,1.486 27.178,3.178 32.755,8.142 C36.946,11.598 38.631,14.387 40,19.902 V33.142 C32.4,27.737 26.1,25.732 11.686,23.755 C3.072,23.755 0.401,19.408 0,13.579 V3.786 Z" />
+    </group>
+    <!-- Right page (#AD92F5, horizontally flipped to mirror spine) -->
+    <group
+        android:pivotX="22.394"
+        android:pivotY="23.493"
+        android:scaleX="-1"
+        android:translateX="44.1"
+        android:translateY="39.12">
+        <path
+            android:fillColor="#AD92F5"
+            android:pathData="M0.04,2.998 C0.059,0.963 2.062,-0.454 4.01,0.134 C15.225,3.523 28.674,6.379 34.468,12.532 C38.285,16.585 40.973,18.91 43.227,25.279 C44.467,28.781 44.787,32.526 44.787,36.241 V46.985 C37.09,38.28 30.938,33.473 12.686,28.7 C6.669,26.481 0.291,25.885 0.09,18.885 C-0.04,14.387 -0.003,7.41 0.04,2.998 Z" />
+    </group>
+    <!-- Floating wave ribbon (#C6B3F9, rotated 9.53 deg) -->
+    <group
+        android:pivotX="32.375"
+        android:pivotY="18.548"
+        android:rotation="9.53"
+        android:translateX="11.12"
+        android:translateY="17.11">
+        <path
+            android:fillColor="#C6B3F9"
+            android:pathData="M11.188,24.507 C16.742,17.953 26.141,8.776 26.141,8.776 C38.817,-2.973 56.469,-3.022 64.159,9.213 C64.159,9.213 66.295,13.583 62.45,12.709 C58.605,11.835 45.793,17.953 32.971,30.625 C20.149,43.297 0.501,33.683 0.08,32.373 C-0.341,31.062 1.005,31.255 1.789,31.062 C1.789,31.062 5.634,31.062 11.188,24.507 Z" />
+    </group>
+    <!-- 4-point sparkle star (#DAD0FD) -->
+    <group
+        android:pivotX="8.062"
+        android:pivotY="7.85"
+        android:rotation="44.56"
+        android:scaleY="-1"
+        android:translateX="83.69"
+        android:translateY="4.4">
+        <path
+            android:fillColor="#DAD0FD"
+            android:pathData="M0.214,0.241 C1.411,-1.002 4.639,2.971 7.954,3.002 C11.352,3.034 14.009,-0.893 15.326,0.376 C16.643,1.646 12.838,4.389 12.775,7.649 C12.71,11.058 17.165,14.036 15.895,15.354 C14.626,16.671 11.441,12.541 8.057,12.544 C4.681,12.548 2.203,16.778 0.812,15.437 C-0.58,14.096 3.223,11.199 3.236,7.898 C3.248,4.567 -0.984,1.484 0.214,0.241 Z" />
+    </group>
+</vector>
