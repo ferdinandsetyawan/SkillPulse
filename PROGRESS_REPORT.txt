@@ -1,0 +1,163 @@
+================================================================================
+                     LAPORAN PROGRESS PROYEK SKILLPULSE
+            Aplikasi Android Micro-Learning (Kotlin & Jetpack Compose)
+================================================================================
+
+Tanggal Laporan : 2026-12-01
+Repositori      : https://github.com/ferdinandsetyawan/SkillPulse
+Status Proyek   : Fase 1 (Front-End & Revisi UI/UX Figma)  -> SELESAI (100%)
+                  Fase 2 (Back-End & Integrasi Layanan)     -> BELUM DIIMPLEMENTASIKAN
+
+Ringkasan Build & Pengujian Terakhir:
+- Konfigurasi Build : AGP 9.2.1 | Gradle 9.4.1 | Jetpack Compose | JDK 21 (JBR)
+- Target SDK        : minSdk 26 | targetSdk 36 | compileSdk 37
+- Status Kompilasi  : BUILD SUCCESSFUL (0 error, 0 warning Kotlin)
+- Unit Test         : 4/4 test lulus (SkillPulseDomainTest)
+- Uji Jalan         : Ter-install dan berjalan lancar di Android Emulator
+
+--------------------------------------------------------------------------------
+BAGIAN A - YANG SUDAH DIBUAT [SELESAI]
+--------------------------------------------------------------------------------
+
+1. Arsitektur Contract-First MVVM & Dependency Injection
+   [SELESAI] Pemisahan layer yang siap disambungkan ke Back-End tanpa mengubah UI:
+   - Kontrak Data     : 6 interface repository di `Repositories.kt`
+                        (`AuthRepository`, `SkillRepository`, `StudyPlanRepository`,
+                        `CommunityRepository`, `GlossaryRepository`, `SettingsRepository`).
+   - Dependency Graph : `AppContainer` dan `FakeAppContainer` di `AppContainer.kt`.
+   - State Management : 10 ViewModel berbasis `StateFlow` yang reaktif.
+   - Navigasi         : `SkillPulseNavGraph.kt` mengatur seluruh alur layar & tab.
+   - Data Simulasi    : `FakeRepositories.kt` & `SeedData.kt` (data mock lengkap
+                        agar semua fitur dapat dicoba langsung secara interaktif).
+
+2. Desain UI/UX Sesuai Figma & Konsistensi Tema
+   [SELESAI] Seluruh tampilan telah diselaraskan dengan desain Figma:
+   - Tipografi Lokal  : Font `Inter` (Regular, Medium, SemiBold, Bold) untuk teks UI
+                        dan `Nunito ExtraBold` untuk wordmark/header merek.
+   - Warna Brand      : Warna ungu utama `#AD92F5` diterapkan seragam di seluruh
+                        halaman (Light Mode, Dark Mode, dan ikon launcher).
+   - Tema Ganda       : Mendukung penuh Light Mode dan Dark Mode secara dinamis.
+   - Komponen Bersama : `SkillPulseComponents.kt` (kartu, search bar, timeline
+                        connector, tombol, bottom navigation) dan
+                        `SkillPulseBottomSheets.kt` (komentar, balasan, laporan).
+   - Standar Ukuran   : Margin halaman `20dp` / `24dp` (reader) dan area sentuh
+                        minimum `48dp` pada elemen interaktif.
+
+3. Halaman & Fitur Aktif (Menggunakan Data Mock / Simulasi)
+   [SELESAI] Seluruh layar utama sudah berfungsi penuh secara lokal:
+   - Splash Screen         : Logo animasi/ikon buku + pulse & navigasi otomatis.
+   - Sign In & Sign Up     : Validasi email & password, dialog Forgot Password,
+                             dan simulasi pemilih akun Google Sign-In.
+   - Intro Quiz            : Pertanyaan preferensi belajar, tombol Skip, serta
+                             halaman `Your Skill Picks` untuk rekomendasi skill.
+   - Home / Dashboard      : Kartu statistik belajar, `Today's Study Plan` dengan
+                             timeline vertikal, dan daftar `Recent Exercises`.
+   - Study Plan            : Kalender bulanan interaktif, tambah/ubah/hapus sesi
+                             belajar (CRUD) dalam format 24 jam (`HH:mm`), dialog
+                             konfirmasi hapus, dan tombol `Start Now`.
+   - Search & Glossary     : Pencarian real-time, switcher `Skills | Glossary`,
+                             filter kategori, dan grid 2 kolom.
+   - Skill Overview        : Hero cover skill, deskripsi expandable, pratinjau
+                             kurikulum, tautan `Further Reading` via browser
+                             (`ACTION_VIEW`), dan tombol `Add Skill` / `Continue`.
+   - Learning Hub (Learn)  : Tab daftar skill aktif, statistik progres, daftar
+                             Lesson & Exercise (dengan kunci prasyarat otomatis),
+                             serta fitur `Remove Skill`.
+   - Lesson Detail Reader  : Pembaca materi multi-halaman, kartu konsep, chip
+                             `Key Terms`, serta bottom sheet Komentar & Balasan
+                             (thread bersarang), Bookmark (+ catatan), dan Report.
+   - Exercise & Summary    : Kuis interaktif dengan feedback benar/salah, ringkasan
+                             skor akhir, dan `Share Result` (`ACTION_SEND`).
+   - Settings & Profil     : Toggle `Dark Mode` dan `Study Reminders`, halaman
+                             `Edit Profile`, `My Comments`, `My Bookmarks`, serta
+                             fitur `Log Out` dan `Delete Account`.
+
+4. Pengujian Logika Domain (Unit Test)
+   [SELESAI] 4 skenario uji pada `SkillPulseDomainTest.kt` berjalan dan lulus:
+   - Pembukaan kunci Exercise setelah Lesson prasyarat selesai & status Learned.
+   - Operasi CRUD jadwal sesi pada `StudyPlanRepository`.
+   - Dukungan komentar, balasan, bookmark, dan pencarian glosarium.
+   - Perhitungan bobot jawaban pada `IntroQuizScorer`.
+
+--------------------------------------------------------------------------------
+BAGIAN B - YANG BELUM DIIMPLEMENTASIKAN [BELUM - FASE BACK-END & FINALISASI]
+--------------------------------------------------------------------------------
+
+Catatan: Saat ini seluruh data masih tersimpan di memori (in-memory mock),
+sehingga perubahan data akan kembali ke kondisi awal jika aplikasi dimatikan.
+
+1. Autentikasi Nyata (Firebase Authentication)
+   [BELUM] Integrasi SDK Firebase Auth untuk:
+   - Registrasi dan login Email/Password secara real ke server.
+   - Google Sign-In asli menggunakan Credential Manager / Google Identity API.
+   - Pengiriman email reset password asli dan penghapusan akun pada server.
+
+2. Database Cloud (Cloud Firestore & Security Rules)
+   [BELUM] Menggantikan data mock in-memory ke Firestore untuk menyimpan:
+   - Profil pengguna dan daftar skill yang diikuti (`enrolledProgress`).
+   - Katalog Skill, Lesson, Exercise, dan riwayat aktivitas belajar.
+   - Jadwal Study Plan, komentar/balasan komunitas, bookmark, dan laporan.
+   - Penyusunan Firestore Security Rules untuk keamanan akses per pengguna.
+
+3. Integrasi REST API Nyata (Retrofit + OkHttp)
+   [BELUM] Menghubungkan sumber data eksternal nyata untuk:
+   - Pencarian istilah Glosarium (`GlossaryRepository`) ke REST API.
+   - Pengambilan artikel `Further Reading` (`SkillRepository`) dari API eksternal.
+   - Penanganan loading state jaringan, retry, dan error offline/timeout.
+
+4. Penyimpanan Lokal Persisten (Room Database & Preferences DataStore)
+   [BELUM] Agar data tetap tersimpan di perangkat setelah aplikasi ditutup:
+   - Room Database untuk cache offline materi belajar, glosarium, dan progres.
+   - Preferences DataStore untuk menyimpan preferensi Dark Mode, Study Reminders,
+     dan status sesi login/onboarding.
+
+5. Penjadwalan Latar Belakang & Notifikasi (WorkManager + FCM)
+   [BELUM] Implementasi pengingat belajar otomatis:
+   - WorkManager + Local Notification sesuai jam pada Study Plan.
+   - Permintaan izin runtime `POST_NOTIFICATIONS` untuk Android 13+.
+   - Integrasi Firebase Cloud Messaging (FCM) jika dibutuhkan push notification.
+
+6. Media Foto Profil (Photo Picker + Firebase Storage)
+   [BELUM] Saat ini foto profil masih menampilkan inisial nama pengguna.
+   Diperlukan integrasi Android Photo Picker dan upload gambar ke Firebase Storage.
+
+7. Pengujian Lanjutan & Persiapan Rilis
+   [BELUM] Pengujian UI otomatis (Compose UI Instrumented Tests), pengujian skenario
+   online/offline menyeluruh, serta konfigurasi signing release & ProGuard/R8.
+
+--------------------------------------------------------------------------------
+BAGIAN C - SARAN PEMBAGIAN TUGAS TIM UNTUK FASE BACK-END
+--------------------------------------------------------------------------------
+
+Karena Front-End sudah memakai pola Contract-First MVVM (`Repositories.kt` dan
+`AppContainer.kt`), fase Back-End dapat dikerjakan paralel per modul tanpa harus
+mengubah kode layar UI Compose:
+
+- Orang 1 (Auth & Profil)     : Implementasi `AuthRepository` dengan Firebase Auth,
+                                Google Sign-In, serta upload avatar Storage.
+- Orang 2 (Cloud Data)        : Implementasi `SkillRepository`, `StudyPlanRepository`,
+                                dan `CommunityRepository` dengan Cloud Firestore.
+- Orang 3 (API & Local Cache) : Implementasi `GlossaryRepository` & Further Reading
+                                memakai Retrofit + OkHttp + cache Room Database.
+- Orang 4 (Prefs & Notif)     : Implementasi `SettingsRepository` dengan DataStore,
+                                WorkManager pengingat belajar, notifikasi, & UI Test.
+
+Pada akhirnya, `FakeAppContainer` cukup diganti dengan `RealAppContainer` yang
+menyediakan implementasi asli dari ke-6 interface tersebut.
+
+--------------------------------------------------------------------------------
+BAGIAN D - PANDUAN MENJALANKAN PROYEK UNTUK ANGGOTA KELOMPOK
+--------------------------------------------------------------------------------
+
+1. Clone repositori:
+   git clone https://github.com/ferdinandsetyawan/SkillPulse.git
+
+2. Buka folder proyek (`SkillPulse`) di Android Studio.
+
+3. Pastikan Gradle JDK menggunakan JDK 21 (bawaan Android Studio JBR):
+   Settings -> Build, Execution, Deployment -> Build Tools -> Gradle -> Gradle JDK.
+
+4. Tunggu Gradle Sync selesai, lalu jalankan konfigurasi `app` ke Android
+   Emulator atau perangkat fisik (Android 8.0 / API 26 ke atas).
+
+================================================================================
