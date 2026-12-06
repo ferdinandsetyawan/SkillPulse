@@ -26,12 +26,14 @@ data class SkillOverviewUiState(
     val currentUserName: String = "Learner",
     val articles: List<Article> = emptyList(),
     val isArticlesLoading: Boolean = false,
+    val articlesError: String? = null,
     val infoMessage: String? = null
 )
 
 private data class OverviewLocalState(
     val articles: List<Article> = emptyList(),
     val isArticlesLoading: Boolean = false,
+    val articlesError: String? = null,
     val infoMessage: String? = null
 )
 
@@ -63,6 +65,7 @@ class SkillOverviewViewModel(
             currentUserName = user?.name ?: "Learner",
             articles = local.articles,
             isArticlesLoading = local.isArticlesLoading,
+            articlesError = local.articlesError,
             infoMessage = local.infoMessage
         )
     }.stateIn(
@@ -78,12 +81,13 @@ class SkillOverviewViewModel(
     fun loadArticles() {
         val tag = skillRepository.getSkillById(skillId)?.articleTag ?: return
         viewModelScope.launch {
-            localState.update { it.copy(isArticlesLoading = true) }
+            localState.update { it.copy(isArticlesLoading = true, articlesError = null) }
             val result = skillRepository.fetchFurtherReading(tag)
             localState.update {
                 it.copy(
                     isArticlesLoading = false,
-                    articles = result.getOrDefault(emptyList())
+                    articles = result.getOrDefault(emptyList()),
+                    articlesError = result.exceptionOrNull()?.let { e -> e.message ?: "Couldn't load articles." }
                 )
             }
         }
