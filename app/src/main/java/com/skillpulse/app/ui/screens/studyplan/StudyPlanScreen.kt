@@ -74,7 +74,7 @@ import com.skillpulse.app.ui.theme.BottomSheetScrim
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -702,7 +702,7 @@ private fun StudyDatePickerDialog(
     onDismiss: () -> Unit
 ) {
     val initialMillis = remember(initialDate) {
-        initialDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        initialDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     }
     val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
 
@@ -711,7 +711,7 @@ private fun StudyDatePickerDialog(
         confirmButton = {
             TextButton(onClick = {
                 val millis = datePickerState.selectedDateMillis ?: initialMillis
-                val chosen = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
+                val chosen = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
                 onDateSelected(chosen)
             }) {
                 Text("Select")
