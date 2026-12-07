@@ -19,15 +19,20 @@ class ReminderScheduler(context: Context) {
 
         val now = LocalDateTime.now()
         sessions.forEach { session ->
-            val delayMs = Duration.between(now, LocalDateTime.of(session.date, session.time)).toMillis()
-            if (delayMs <= 0) return@forEach
+            val untilStartMs = Duration.between(now, LocalDateTime.of(session.date, session.time)).toMillis()
+            if (untilStartMs <= 0) return@forEach
+
+            val leadMs = TimeUnit.MINUTES.toMillis(LEAD_MINUTES)
+            val remindEarly = untilStartMs > leadMs
+            val delayMs = if (remindEarly) untilStartMs - leadMs else untilStartMs
+            val whenText = if (remindEarly) "starts in $LEAD_MINUTES minutes" else "starts now"
 
             val request = OneTimeWorkRequestBuilder<StudyReminderWorker>()
                 .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
                 .setInputData(
                     workDataOf(
                         StudyReminderWorker.KEY_TITLE to "Time to study!",
-                        StudyReminderWorker.KEY_TEXT to "${session.skillTitle}: ${session.itemTitle} (${session.durationMinutes} min)",
+                        StudyReminderWorker.KEY_TEXT to "${session.skillTitle}: ${session.itemTitle} $whenText",
                         StudyReminderWorker.KEY_ID to session.id.hashCode()
                     )
                 ).addTag(TAG).build()
@@ -51,5 +56,6 @@ class ReminderScheduler(context: Context) {
     private companion object {
         const val TAG = "study_reminder"
         const val TEST_ID = 9999
+        const val LEAD_MINUTES = 10L
     }
 }
