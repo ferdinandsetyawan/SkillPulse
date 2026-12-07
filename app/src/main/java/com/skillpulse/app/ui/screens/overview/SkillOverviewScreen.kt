@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.skillpulse.app.data.model.Comment
 import com.skillpulse.app.ui.components.CommentsBottomSheet
 import com.skillpulse.app.ui.components.EmptyStateView
+import com.skillpulse.app.ui.components.ErrorStateView
 import com.skillpulse.app.ui.components.ExpandableDescriptionSection
 import com.skillpulse.app.ui.components.LoadingStateView
 import com.skillpulse.app.ui.components.ReportProblemBottomSheet
@@ -273,6 +274,13 @@ fun SkillOverviewScreen(
                     if (state.isArticlesLoading) {
                         item {
                             LoadingStateView(message = "Loading reading suggestions...")
+                        }
+                    } else if (state.articlesError != null) {
+                        item {
+                            ErrorStateView(
+                                message = state.articlesError.orEmpty(),
+                                onRetry = { viewModel.loadArticles() }
+                            )
                         }
                     } else {
                         items(state.articles, key = { it.id }) { article ->
