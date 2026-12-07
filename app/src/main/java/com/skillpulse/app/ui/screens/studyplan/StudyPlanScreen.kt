@@ -1,5 +1,9 @@
 package com.skillpulse.app.ui.screens.studyplan
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,12 +52,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.skillpulse.app.data.model.Skill
 import com.skillpulse.app.data.model.StudyItemType
 import com.skillpulse.app.data.model.StudySession
+import com.skillpulse.app.notification.NotificationHelper
 import com.skillpulse.app.ui.components.EmptyStateView
 import com.skillpulse.app.ui.components.ModalSheetHeader
 import com.skillpulse.app.ui.components.SkillBadgeIcon
@@ -86,6 +92,17 @@ fun StudyPlanScreen(
 
     var showAddSheet by remember { mutableStateOf(false) }
     var editingSession by remember { mutableStateOf<StudySession?>(null) }
+
+    val context = LocalContext.current
+    val permissionLauncher = rememberLauncherForActivityResult (
+        ActivityResultContracts.RequestPermission()
+    ) { }
+
+    fun ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !NotificationHelper.hasPermission(context)) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         SkillPulseTopBar(
@@ -199,6 +216,7 @@ fun StudyPlanScreen(
             itemsProvider = viewModel::selectableItemsForSkill,
             onSave = { skill, item, date, time ->
                 viewModel.addSession(skill, item, date, time)
+                ensureNotificationPermission()
                 showAddSheet = false
             },
             onDismiss = { showAddSheet = false }
