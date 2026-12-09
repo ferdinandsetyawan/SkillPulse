@@ -1,7 +1,23 @@
 package com.skillpulse.app.ui.screens.settings
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,16 +57,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.skillpulse.app.SkillPulseApp
+import com.skillpulse.app.notifications.StudyReminderNotificationHelper
 import com.skillpulse.app.ui.components.EmptyStateView
 import com.skillpulse.app.ui.components.SkillBadgeIcon
 import com.skillpulse.app.ui.components.SkillPulseElevatedCard
@@ -70,8 +90,31 @@ fun SettingsScreen(
     onLoggedOut: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var showLogoutDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            viewModel.setStudyRemindersEnabled(true)
+        } else {
+            viewModel.setStudyRemindersEnabled(false)
+            viewModel.showInfoMessage("Notification permission denied. Enable notifications in system settings to receive reminders.")
+        }
+    }
+
+    val testNotificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            (context.applicationContext as SkillPulseApp).reminderScheduler.sendTestReminder()
+            viewModel.showInfoMessage("Test reminder scheduled in 5 seconds.")
+        } else {
+            viewModel.showInfoMessage("Notification permission denied. Enable notifications in system settings to receive test reminders.")
+        }
+    }
 
     val userName = state.user?.name ?: "Learner"
     val userEmail = state.user?.email ?: ""
@@ -116,7 +159,11 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                UserInitialAvatar(name = userName, size = 88.dp)
+                UserInitialAvatar(
+                    name = userName,
+                    size = 88.dp,
+                    avatarPath = state.avatarPath
+                )
                 Spacer(Modifier.height(10.dp))
                 Text(
                     text = userName,
@@ -174,8 +221,37 @@ fun SettingsScreen(
                         }
                         Switch(
                             checked = state.studyRemindersEnabled,
-                            onCheckedChange = viewModel::setStudyRemindersEnabled
+                            onCheckedChange = { wantEnabled ->
+                                if (wantEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    val granted = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.POST_NOTIFICATIONS
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (granted) {
+                                        viewModel.setStudyRemindersEnabled(true)
+                                    } else {
+                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    }
+                                } else {
+                                    viewModel.setStudyRemindersEnabled(wantEnabled)
+                                }
+                            }
                         )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                    TextButton(
+                        onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                !StudyReminderNotificationHelper.hasNotificationPermission(context)
+                            ) {
+                                testNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                (context.applicationContext as SkillPulseApp).reminderScheduler.sendTestReminder()
+                                viewModel.showInfoMessage("Test reminder scheduled in 5 seconds.")
+                            }
+                        }
+                    ) {
+                        Text("Send Test Reminder")
                     }
                 }
             }
@@ -298,10 +374,30 @@ fun EditProfileScreen(
     onBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var name by remember(state.user?.uid) { mutableStateOf(state.user?.name ?: "") }
     var email by remember(state.user?.uid) { mutableStateOf(state.user?.email ?: "") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            val previousPath = state.avatarPath
+            scope.launch {
+                val savedPath = withContext(Dispatchers.IO) {
+                    saveResizedAvatarToInternalStorage(context, uri, previousPath)
+                }
+                if (savedPath != null) {
+                    viewModel.updateAvatarPath(savedPath)
+                } else {
+                    viewModel.showInfoMessage("Could not read selected image.")
+                }
+            }
+        }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         SkillPulseTopBar(title = "Edit Profile", onBackClick = onBack, showDivider = false)
@@ -313,8 +409,19 @@ fun EditProfileScreen(
                 .padding(horizontal = SkillPulseTokens.PageInset, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(contentAlignment = Alignment.BottomEnd) {
-                UserInitialAvatar(name = name.ifBlank { "U" }, size = 86.dp)
+            Box(
+                contentAlignment = Alignment.BottomEnd,
+                modifier = Modifier.clickable {
+                    photoPickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                }
+            ) {
+                UserInitialAvatar(
+                    name = name.ifBlank { "U" },
+                    size = 86.dp,
+                    avatarPath = state.avatarPath
+                )
                 Box(
                     modifier = Modifier
                         .size(26.dp)
@@ -324,13 +431,30 @@ fun EditProfileScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Edit,
-                        contentDescription = "Avatar badge",
+                        contentDescription = "Change profile photo",
                         tint = MaterialTheme.colorScheme.background,
                         modifier = Modifier.size(14.dp)
                     )
                 }
             }
-            Spacer(Modifier.height(22.dp))
+            if (state.avatarPath != null) {
+                TextButton(
+                    onClick = {
+                        val oldPath = state.avatarPath
+                        viewModel.updateAvatarPath(null)
+                        if (oldPath != null) {
+                            scope.launch(Dispatchers.IO) {
+                                runCatching { File(oldPath).delete() }
+                            }
+                        }
+                    }
+                ) {
+                    Text("Remove Photo", style = MaterialTheme.typography.labelMedium)
+                }
+                Spacer(Modifier.height(10.dp))
+            } else {
+                Spacer(Modifier.height(22.dp))
+            }
 
             SkillPulseTextField(
                 label = "Name",
@@ -609,3 +733,44 @@ fun MyBookmarksScreen(
         }
     }
 }
+
+private fun saveResizedAvatarToInternalStorage(
+    context: Context,
+    sourceUri: Uri,
+    previousPath: String?
+): String? = runCatching {
+    val decoded = context.contentResolver.openInputStream(sourceUri)?.use { input ->
+        BitmapFactory.decodeStream(input)
+    } ?: return null
+
+    val maxSide = 512
+    val scale = minOf(
+        maxSide.toFloat() / decoded.width.coerceAtLeast(1),
+        maxSide.toFloat() / decoded.height.coerceAtLeast(1),
+        1f
+    )
+    val targetWidth = (decoded.width * scale).toInt().coerceAtLeast(1)
+    val targetHeight = (decoded.height * scale).toInt().coerceAtLeast(1)
+    val scaled = if (scale < 1f) {
+        Bitmap.createScaledBitmap(decoded, targetWidth, targetHeight, true)
+    } else {
+        decoded
+    }
+
+    val outFile = File(context.filesDir, "profile_avatar_${System.currentTimeMillis()}.jpg")
+    FileOutputStream(outFile).use { stream ->
+        scaled.compress(Bitmap.CompressFormat.JPEG, 82, stream)
+    }
+    if (scaled !== decoded) {
+        decoded.recycle()
+    }
+    scaled.recycle()
+
+    if (!previousPath.isNullOrBlank()) {
+        val oldFile = File(previousPath)
+        if (oldFile.exists() && oldFile.parentFile == context.filesDir) {
+            oldFile.delete()
+        }
+    }
+    outFile.absolutePath
+}.getOrNull()

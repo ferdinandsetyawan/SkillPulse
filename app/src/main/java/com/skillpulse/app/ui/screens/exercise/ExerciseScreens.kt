@@ -408,12 +408,14 @@ private fun ExerciseResultContent(
             SkillPulseOutlinedButton(
                 text = "Share Result",
                 onClick = {
-                    val shareText = "I scored ${state.scorePercent}% on $exerciseTitle ($skillTitle) in SkillPulse."
-                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, shareText)
+                    runCatching {
+                        val shareText = "I scored ${state.scorePercent}% on $exerciseTitle ($skillTitle) in SkillPulse."
+                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, shareText)
+                        }
+                        context.startActivity(Intent.createChooser(sendIntent, "Share exercise result"))
                     }
-                    context.startActivity(Intent.createChooser(sendIntent, "Share exercise result"))
                 },
                 modifier = Modifier.weight(1f)
             )

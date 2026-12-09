@@ -44,10 +44,12 @@ import com.skillpulse.app.ui.components.SkillPulseWordmark
 @Composable
 fun SignInScreen(
     viewModel: AuthViewModel,
+    isFirebaseMode: Boolean = false,
     onSignedIn: (UserProfile) -> Unit,
     onNavigateToSignUp: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val sShowDemo = !isFirebaseMode
     var showForgotDialog by remember { mutableStateOf(false) }
     var showGooglePickerDialog by remember { mutableStateOf(false) }
 
@@ -69,21 +71,22 @@ fun SignInScreen(
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground
             )
-            Spacer(Modifier.height(12.dp))
-
-            Surface(
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                shape = RoundedCornerShape(SkillPulseTokens.FieldRadius),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { viewModel.fillDemoCredentials() }
-            ) {
-                Text(
-                    text = "Demo account: demo@skillpulse.app / password123 (tap to fill)",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
+            if (sShowDemo) {
+                Spacer(Modifier.height(12.dp))
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = RoundedCornerShape(SkillPulseTokens.FieldRadius),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { viewModel.fillDemoCredentials() }
+                ) {
+                    Text(
+                        text = "Demo account: demo@skillpulse.app / password123 (tap to fill)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
             }
 
             Spacer(Modifier.height(18.dp))
@@ -167,27 +170,29 @@ fun SignInScreen(
                 modifier = Modifier.fillMaxWidth(0.58f)
             )
 
-            Spacer(Modifier.height(20.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
-                Text(
-                    text = "Or",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 12.dp)
-                )
-                HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
-            }
-            Spacer(Modifier.height(16.dp))
+            if (!isFirebaseMode) {
+                Spacer(Modifier.height(20.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
+                    Text(
+                        text = "Or",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp)
+                    )
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outline)
+                }
+                Spacer(Modifier.height(16.dp))
 
-            SkillPulseOutlinedButton(
-                text = "Continue With Google",
-                onClick = { showGooglePickerDialog = true },
-                modifier = Modifier.fillMaxWidth(0.70f)
-            )
+                SkillPulseOutlinedButton(
+                    text = "Continue With Google",
+                    onClick = { showGooglePickerDialog = true },
+                    modifier = Modifier.fillMaxWidth(0.70f)
+                )
+            }
 
             Spacer(Modifier.height(24.dp))
             Text(

@@ -22,6 +22,7 @@ data class SettingsUiState(
     val user: UserProfile? = null,
     val isDarkMode: Boolean = false,
     val studyRemindersEnabled: Boolean = true,
+    val avatarPath: String? = null,
     val myComments: List<Comment> = emptyList(),
     val bookmarks: List<BookmarkNote> = emptyList(),
     val infoMessage: String? = null,
@@ -41,6 +42,7 @@ class SettingsViewModel(
         authRepository.currentUser,
         settingsRepository.isDarkMode,
         settingsRepository.studyRemindersEnabled,
+        settingsRepository.avatarPath,
         communityRepository.comments,
         communityRepository.bookmarks,
         infoMessage,
@@ -49,18 +51,20 @@ class SettingsViewModel(
         val user = values[0] as UserProfile?
         val darkMode = values[1] as Boolean
         val reminders = values[2] as Boolean
+        val avatar = values[3] as String?
         @Suppress("UNCHECKED_CAST")
-        val allComments = values[3] as List<Comment>
+        val allComments = values[4] as List<Comment>
         @Suppress("UNCHECKED_CAST")
-        val bookmarks = values[4] as List<BookmarkNote>
-        val info = values[5] as String?
-        val err = values[6] as String?
+        val bookmarks = values[5] as List<BookmarkNote>
+        val info = values[6] as String?
+        val err = values[7] as String?
 
         val uid = user?.uid ?: "uid_demo"
         SettingsUiState(
             user = user,
             isDarkMode = darkMode,
             studyRemindersEnabled = reminders,
+            avatarPath = avatar,
             myComments = allComments.filter { it.userId == uid },
             bookmarks = bookmarks,
             infoMessage = info,
@@ -83,6 +87,19 @@ class SettingsViewModel(
         } else {
             "Study Plan reminders paused."
         }
+    }
+
+    fun updateAvatarPath(path: String?) {
+        settingsRepository.setAvatarPath(path)
+        infoMessage.value = if (path != null) {
+            "Profile photo updated."
+        } else {
+            "Profile photo removed."
+        }
+    }
+
+    fun showInfoMessage(message: String) {
+        infoMessage.value = message
     }
 
     fun updateProfile(
@@ -148,6 +165,7 @@ class SettingsViewModel(
 
     fun logOut(onLoggedOut: () -> Unit) {
         viewModelScope.launch {
+            clearMessages()
             authRepository.signOut()
             onLoggedOut()
         }
@@ -155,6 +173,7 @@ class SettingsViewModel(
 
     fun deleteAccount(onDeleted: () -> Unit) {
         viewModelScope.launch {
+            clearMessages()
             authRepository.deleteAccount()
             onDeleted()
         }

@@ -10,6 +10,7 @@ import com.skillpulse.app.data.model.SkillCategory
 import com.skillpulse.app.data.repository.CommunityRepository
 import com.skillpulse.app.data.repository.GlossaryRepository
 import com.skillpulse.app.data.repository.SkillRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +58,7 @@ class SearchViewModel(
 ) : ViewModel() {
 
     private val localState = MutableStateFlow(SearchLocalState())
+    private var lookupJob: Job? = null
 
     val uiState: StateFlow<SearchUiState> = combine(
         localState,
@@ -133,7 +135,8 @@ class SearchViewModel(
                 infoMessage = null
             )
         }
-        viewModelScope.launch {
+        lookupJob?.cancel()
+        lookupJob = viewModelScope.launch {
             val res = glossaryRepository.lookupTerm(cleaned)
             res.onSuccess { found ->
                 localState.update {
@@ -159,7 +162,7 @@ class SearchViewModel(
         viewModelScope.launch {
             communityRepository.addOrUpdateBookmark(
                 BookmarkNote(
-                    id = "bm_term_${term.term.lowercase().replace(" ", "_")}",
+                    id = BookmarkNote.glossaryId(term.term),
                     skillId = "glossary",
                     skillTitle = "Glossary Term",
                     badgeCode = "GL",

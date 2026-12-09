@@ -151,7 +151,18 @@ data class BookmarkNote(
     val totalPages: Int?,
     val note: String,
     val isGlossaryTerm: Boolean = false
-)
+) {
+    companion object {
+        fun glossaryId(term: String): String {
+            val slug = term.trim()
+                .lowercase()
+                .replace(Regex("[^a-z0-9_]+"), "_")
+                .trim('_')
+                .ifEmpty { "term" }
+            return ("bm_term_$slug").take(64)
+        }
+    }
+}
 
 data class ReportItem(
     val id: String,

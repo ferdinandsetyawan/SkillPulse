@@ -1,0 +1,368 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following Cloud Firestore structures
+// for the SkillPulse Android application:
+//
+// 1. Collection: users
+//    Document ID: {userId} (matches request.auth.uid)
+//    Fields:
+//      - name: string (optional on partial merge, required once set, 1..80 chars)
+//      - email: string (optional on partial merge, immutable once set, 3..120 chars, valid email)
+//      - onboardingCompleted: bool (optional)
+//      - recommendedSkillIds: list<string> (optional, <= 10 items, each 1..64 chars)
+//
+// 2. Collection: users/{userId}/progress
+//    Document ID: {skillId}
+//    Fields:
+//      - skillId: string (required, immutable, must equal {skillId}, 1..64 chars)
+//      - completedLessonIds: list (optional, <= 50 items)
+//      - passedExerciseIds: list (optional, <= 50 items)
+//      - exerciseBestScores: map (optional, <= 50 entries)
+//      - lessonCurrentPage: map (optional, <= 50 entries)
+//
+// 3. Collection: users/{userId}/activities
+//    Document ID: {activityId}
+//    Fields:
+//      - skillId: string (required, 1..64 chars)
+//      - skillTitle: string (required, 1..120 chars)
+//      - itemId: string (required, 1..64 chars)
+//      - itemTitle: string (required, 1..160 chars)
+//      - itemType: string (required, 'Lesson' | 'Exercise')
+//      - completedAt: number (required, >= 0, epoch millis)
+//
+// 4. Collection: users/{userId}/studySessions
+//    Document ID: {sessionId}
+//    Fields:
+//      - skillId: string (required, 1..64 chars)
+//      - skillTitle: string (required, 1..120 chars)
+//      - itemId: string (required, 1..64 chars)
+//      - itemTitle: string (required, 1..160 chars)
+//      - itemType: string (required, 'Lesson' | 'Exercise')
+//      - durationMinutes: int (required, 1..600)
+//      - date: string (required, 1..32 chars)
+//      - time: string (required, 1..32 chars)
+//
+// 5. Collection: users/{userId}/bookmarks
+//    Document ID: {bookmarkId}
+//    Fields:
+//      - skillId: string (required, 1..64 chars)
+//      - skillTitle: string (required, 1..120 chars)
+//      - badgeCode: string (required, 1..20 chars)
+//      - lessonId: string | null (optional/nullable, 1..64 chars if non-null)
+//      - lessonTitle: string (required, 1..160 chars)
+//      - pageNumber: int | null (optional/nullable, 1..1000 if non-null)
+//      - totalPages: int | null (optional/nullable, 1..1000 if non-null)
+//      - note: string (required, 0..2000 chars)
+//      - isGlossaryTerm: bool (required)
+//      - createdAt: number (required, >= 0, epoch millis)
+//
+// 6. Collection: users/{userId}/reports
+//    Document ID: {reportId} (immutable once created; delete allowed by owner)
+//    Fields:
+//      - reporterId: string (required, must equal {userId})
+//      - targetType: string (required, 1..40 chars)
+//      - targetId: string (required, 1..80 chars)
+//      - locationLabel: string (required, 1..200 chars)
+//      - message: string (required, 1..1000 chars)
+//      - createdAt: number (required, >= 0, epoch millis)
+//
+// 7. Collection: comments
+//    Document ID: {commentId}
+//    Fields:
+//      - targetType: string (required, immutable, 'Skill' | 'Lesson')
+//      - targetId: string (required, immutable, 1..80 chars)
+//      - targetTitle: string (required, immutable, 1..160 chars)
+//      - skillId: string (required, immutable, 1..64 chars)
+//      - lessonId: string | null (optional/nullable, immutable, 1..64 chars if non-null)
+//      - parentCommentId: string | null (optional/nullable, immutable, 1..80 chars if non-null)
+//      - userId: string (required, immutable, must equal request.auth.uid on create)
+//      - userName: string (required, immutable, 1..80 chars)
+//      - content: string (required, 1..1000 chars)
+//      - createdAt: number (required, immutable, >= 0, epoch millis)
+//      - editedAt: number (optional on update only, >= 0, epoch millis)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the caller is signed in
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the caller owns the user-scoped document path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Verify the incoming document has only allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Verify all required fields are present in the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Verify specified immutable fields did not change on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Verify value is a non-empty string within maxLen
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    // Verify value is a string within maxLen (empty allowed)
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // Verify value is null or a non-empty string within maxLen
+    function isNullableNonEmptyString(val, maxLen) {
+      return val == null || isNonEmptyString(val, maxLen);
+    }
+
+    // Verify email format and length bounds
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 3 &&
+             email.size() <= 120 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Verify list type and size bound
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    // Verify map type and size bound
+    function isValidMap(mapVal, maxSize) {
+      return mapVal is map && mapVal.size() <= maxSize;
+    }
+
+    // Verify recommendedSkillIds list has <= 10 entries, each a bounded non-empty string
+    function isValidRecommendedSkillIds(items) {
+      return items is list &&
+             items.size() <= 10 &&
+             (items.size() < 1 || isNonEmptyString(items[0], 64)) &&
+             (items.size() < 2 || isNonEmptyString(items[1], 64)) &&
+             (items.size() < 3 || isNonEmptyString(items[2], 64)) &&
+             (items.size() < 4 || isNonEmptyString(items[3], 64)) &&
+             (items.size() < 5 || isNonEmptyString(items[4], 64)) &&
+             (items.size() < 6 || isNonEmptyString(items[5], 64)) &&
+             (items.size() < 7 || isNonEmptyString(items[6], 64)) &&
+             (items.size() < 8 || isNonEmptyString(items[7], 64)) &&
+             (items.size() < 9 || isNonEmptyString(items[8], 64)) &&
+             (items.size() < 10 || isNonEmptyString(items[9], 64));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['name', 'email', 'onboardingCompleted', 'recommendedSkillIds']) &&
+             data.keys().size() >= 1 &&
+             (!('name' in data) || isNonEmptyString(data.name, 80)) &&
+             (!('email' in data) || isValidEmail(data.email)) &&
+             (!('onboardingCompleted' in data) || data.onboardingCompleted is bool) &&
+             (!('recommendedSkillIds' in data) || isValidRecommendedSkillIds(data.recommendedSkillIds));
+    }
+
+    function isValidProgress(data, skillId) {
+      return hasOnlyAllowedFields(['skillId', 'completedLessonIds', 'passedExerciseIds', 'exerciseBestScores', 'lessonCurrentPage']) &&
+             hasRequiredFields(['skillId']) &&
+             data.skillId is string &&
+             data.skillId == skillId &&
+             data.skillId.size() >= 1 &&
+             data.skillId.size() <= 64 &&
+             (!('completedLessonIds' in data) || isValidList(data.completedLessonIds, 50)) &&
+             (!('passedExerciseIds' in data) || isValidList(data.passedExerciseIds, 50)) &&
+             (!('exerciseBestScores' in data) || isValidMap(data.exerciseBestScores, 50)) &&
+             (!('lessonCurrentPage' in data) || isValidMap(data.lessonCurrentPage, 50));
+    }
+
+    function isValidActivity(data) {
+      return hasOnlyAllowedFields(['skillId', 'skillTitle', 'itemId', 'itemTitle', 'itemType', 'completedAt']) &&
+             hasRequiredFields(['skillId', 'skillTitle', 'itemId', 'itemTitle', 'itemType', 'completedAt']) &&
+             isNonEmptyString(data.skillId, 64) &&
+             isNonEmptyString(data.skillTitle, 120) &&
+             isNonEmptyString(data.itemId, 64) &&
+             isNonEmptyString(data.itemTitle, 160) &&
+             data.itemType is string &&
+             data.itemType in ['Lesson', 'Exercise'] &&
+             data.completedAt is number &&
+             data.completedAt >= 0;
+    }
+
+    function isValidStudySession(data) {
+      return hasOnlyAllowedFields(['skillId', 'skillTitle', 'itemId', 'itemTitle', 'itemType', 'durationMinutes', 'date', 'time']) &&
+             hasRequiredFields(['skillId', 'skillTitle', 'itemId', 'itemTitle', 'itemType', 'durationMinutes', 'date', 'time']) &&
+             isNonEmptyString(data.skillId, 64) &&
+             isNonEmptyString(data.skillTitle, 120) &&
+             isNonEmptyString(data.itemId, 64) &&
+             isNonEmptyString(data.itemTitle, 160) &&
+             data.itemType is string &&
+             data.itemType in ['Lesson', 'Exercise'] &&
+             data.durationMinutes is int &&
+             data.durationMinutes > 0 &&
+             data.durationMinutes <= 600 &&
+             isNonEmptyString(data.date, 32) &&
+             isNonEmptyString(data.time, 32);
+    }
+
+    function isValidBookmark(data) {
+      return hasOnlyAllowedFields([
+               'skillId', 'skillTitle', 'badgeCode', 'lessonId', 'lessonTitle',
+               'pageNumber', 'totalPages', 'note', 'isGlossaryTerm', 'createdAt'
+             ]) &&
+             hasRequiredFields([
+               'skillId', 'skillTitle', 'badgeCode', 'lessonTitle',
+               'note', 'isGlossaryTerm', 'createdAt'
+             ]) &&
+             isNonEmptyString(data.skillId, 64) &&
+             isNonEmptyString(data.skillTitle, 120) &&
+             isNonEmptyString(data.badgeCode, 20) &&
+             (!('lessonId' in data) || isNullableNonEmptyString(data.lessonId, 64)) &&
+             isNonEmptyString(data.lessonTitle, 160) &&
+             (!('pageNumber' in data) || data.pageNumber == null || (data.pageNumber is int && data.pageNumber >= 1 && data.pageNumber <= 1000)) &&
+             (!('totalPages' in data) || data.totalPages == null || (data.totalPages is int && data.totalPages >= 1 && data.totalPages <= 1000)) &&
+             isBoundedString(data.note, 2000) &&
+             data.isGlossaryTerm is bool &&
+             data.createdAt is number &&
+             data.createdAt >= 0;
+    }
+
+    function isValidReport(data, userId) {
+      return hasOnlyAllowedFields(['reporterId', 'targetType', 'targetId', 'locationLabel', 'message', 'createdAt']) &&
+             hasRequiredFields(['reporterId', 'targetType', 'targetId', 'locationLabel', 'message', 'createdAt']) &&
+             data.reporterId is string &&
+             data.reporterId == userId &&
+             isNonEmptyString(data.targetType, 40) &&
+             isNonEmptyString(data.targetId, 80) &&
+             isNonEmptyString(data.locationLabel, 200) &&
+             isNonEmptyString(data.message, 1000) &&
+             data.createdAt is number &&
+             data.createdAt >= 0;
+    }
+
+    function isValidComment(data) {
+      return hasOnlyAllowedFields([
+               'targetType', 'targetId', 'targetTitle', 'skillId', 'lessonId',
+               'parentCommentId', 'userId', 'userName', 'content', 'createdAt', 'editedAt'
+             ]) &&
+             hasRequiredFields([
+               'targetType', 'targetId', 'targetTitle', 'skillId',
+               'userId', 'userName', 'content', 'createdAt'
+             ]) &&
+             data.targetType is string &&
+             data.targetType in ['Skill', 'Lesson'] &&
+             isNonEmptyString(data.targetId, 80) &&
+             isNonEmptyString(data.targetTitle, 160) &&
+             isNonEmptyString(data.skillId, 64) &&
+             (!('lessonId' in data) || isNullableNonEmptyString(data.lessonId, 64)) &&
+             (!('parentCommentId' in data) || isNullableNonEmptyString(data.parentCommentId, 80)) &&
+             isNonEmptyString(data.userId, 128) &&
+             isNonEmptyString(data.userName, 80) &&
+             isNonEmptyString(data.content, 1000) &&
+             data.createdAt is number &&
+             data.createdAt >= 0 &&
+             (!('editedAt' in data) || (data.editedAt is number && data.editedAt >= 0));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // User profile documents (contain PII email -> strictly owner-only)
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) &&
+                       isValidUser(request.resource.data) &&
+                       request.resource.data.keys().hasAll(resource.data.keys()) &&
+                       (!('email' in resource.data) || request.resource.data.email == resource.data.email);
+      allow delete: if isOwner(userId);
+
+      // Per-skill enrollment & progress
+      match /progress/{skillId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidProgress(request.resource.data, skillId);
+        allow update: if isOwner(userId) &&
+                         isValidProgress(request.resource.data, skillId) &&
+                         areImmutableFieldsUnchanged(['skillId']);
+        allow delete: if isOwner(userId);
+      }
+
+      // Recent learning activities
+      match /activities/{activityId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidActivity(request.resource.data);
+        allow update: if isOwner(userId) && isValidActivity(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // Scheduled study sessions
+      match /studySessions/{sessionId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidStudySession(request.resource.data);
+        allow update: if isOwner(userId) && isValidStudySession(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // Personal lesson & glossary bookmarks
+      match /bookmarks/{bookmarkId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidBookmark(request.resource.data);
+        allow update: if isOwner(userId) && isValidBookmark(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // User-submitted content/comment reports (immutable once created)
+      match /reports/{reportId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidReport(request.resource.data, userId);
+        allow update: if false;
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Community comments across Skills and Lessons (no PII stored)
+    match /comments/{commentId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+                       isValidComment(request.resource.data) &&
+                       request.resource.data.userId == request.auth.uid &&
+                       !('editedAt' in request.resource.data);
+      allow update: if isAuthenticated() &&
+                       resource.data.userId == request.auth.uid &&
+                       isValidComment(request.resource.data) &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content', 'editedAt']);
+      allow delete: if isAuthenticated() && (
+                       resource.data.userId == request.auth.uid ||
+                       (
+                         resource.data.parentCommentId is string &&
+                         exists(/databases/$(database)/documents/comments/$(resource.data.parentCommentId)) &&
+                         get(/databases/$(database)/documents/comments/$(resource.data.parentCommentId)).data.userId == request.auth.uid
+                       )
+                     );
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

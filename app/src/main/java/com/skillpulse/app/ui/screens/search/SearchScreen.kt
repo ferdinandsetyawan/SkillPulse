@@ -1,7 +1,7 @@
 package com.skillpulse.app.ui.screens.search
 
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -229,8 +229,10 @@ fun SearchScreen(
                             term = term,
                             onBookmark = { viewModel.bookmarkTerm(term) },
                             onReadMore = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(term.referenceUrl))
-                                context.startActivity(intent)
+                                runCatching {
+                                    val intent = Intent(Intent.ACTION_VIEW, term.referenceUrl.toUri())
+                                    context.startActivity(intent)
+                                }
                             }
                         )
                     }
@@ -381,8 +383,10 @@ private fun GlossaryResultCard(
                 Text(
                     text = term.term,
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
                 )
+                Spacer(Modifier.width(8.dp))
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
                     shape = RoundedCornerShape(999.dp)

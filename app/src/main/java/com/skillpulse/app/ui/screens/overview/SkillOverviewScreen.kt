@@ -1,7 +1,7 @@
 package com.skillpulse.app.ui.screens.overview
 
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -283,8 +283,10 @@ fun SkillOverviewScreen(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(SkillPulseTokens.CardRadius))
                                     .clickable {
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(article.url))
-                                        context.startActivity(intent)
+                                        runCatching {
+                                            val intent = Intent(Intent.ACTION_VIEW, article.url.toUri())
+                                            context.startActivity(intent)
+                                        }
                                     }
                             ) {
                                 Row(

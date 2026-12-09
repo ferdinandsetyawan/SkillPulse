@@ -122,7 +122,9 @@ interface GlossaryRepository {
 interface SettingsRepository {
     val isDarkMode: StateFlow<Boolean>
     val studyRemindersEnabled: StateFlow<Boolean>
+    val avatarPath: StateFlow<String?>
 
     fun setDarkMode(enabled: Boolean)
     fun setStudyRemindersEnabled(enabled: Boolean)
+    fun setAvatarPath(path: String?)
 }

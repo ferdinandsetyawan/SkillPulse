@@ -512,11 +512,18 @@ class FakeSettingsRepository : SettingsRepository {
     private val _studyRemindersEnabled = MutableStateFlow(true)
     override val studyRemindersEnabled: StateFlow<Boolean> = _studyRemindersEnabled.asStateFlow()
 
+    private val _avatarPath = MutableStateFlow<String?>(null)
+    override val avatarPath: StateFlow<String?> = _avatarPath.asStateFlow()
+
     override fun setDarkMode(enabled: Boolean) {
         _isDarkMode.value = enabled
     }
 
     override fun setStudyRemindersEnabled(enabled: Boolean) {
         _studyRemindersEnabled.value = enabled
+    }
+
+    override fun setAvatarPath(path: String?) {
+        _avatarPath.value = path
     }
 }

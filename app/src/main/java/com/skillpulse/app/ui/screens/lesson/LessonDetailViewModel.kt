@@ -257,7 +257,7 @@ class LessonDetailViewModel(
         viewModelScope.launch {
             communityRepository.addOrUpdateBookmark(
                 BookmarkNote(
-                    id = "bm_term_${term.term.lowercase().replace(" ", "_")}",
+                    id = BookmarkNote.glossaryId(term.term),
                     skillId = "glossary",
                     skillTitle = "Glossary Term",
                     badgeCode = "GL",

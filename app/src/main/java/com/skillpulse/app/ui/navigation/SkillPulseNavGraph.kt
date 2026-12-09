@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -104,7 +103,7 @@ fun SkillPulseNavGraph(
 
     fun navigateTopTab(route: String) {
         navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) {
+            popUpTo(Routes.Home) {
                 saveState = true
             }
             launchSingleTop = true
@@ -161,8 +160,12 @@ fun SkillPulseNavGraph(
                     )
                     SignInScreen(
                         viewModel = vm,
+                        isFirebaseMode = container.isFirebaseMode,
                         onSignedIn = { user ->
                             val target = if (user.onboardingCompleted) Routes.Home else Routes.IntroWelcome
+                            if (target == Routes.IntroWelcome) {
+                                introQuizViewModel.reset()
+                            }
                             navController.navigate(target) {
                                 popUpTo(Routes.SignIn) { inclusive = true }
                             }
@@ -179,8 +182,12 @@ fun SkillPulseNavGraph(
                     )
                     SignUpScreen(
                         viewModel = vm,
+                        isFirebaseMode = container.isFirebaseMode,
                         onSignedUp = { user ->
                             val target = if (user.onboardingCompleted) Routes.Home else Routes.IntroWelcome
+                            if (target == Routes.IntroWelcome) {
+                                introQuizViewModel.reset()
+                            }
                             navController.navigate(target) {
                                 popUpTo(Routes.SignIn) { inclusive = true }
                             }
@@ -222,12 +229,16 @@ fun SkillPulseNavGraph(
                     IntroQuizResultScreen(
                         viewModel = introQuizViewModel,
                         onOpenSkillOverview = { skillId ->
+                            navController.navigate(Routes.Home) {
+                                popUpTo(Routes.IntroWelcome) { inclusive = true }
+                            }
                             navController.navigate(Routes.overview(skillId))
                         },
                         onBrowseAllSkills = {
-                            navController.navigate(Routes.Search) {
+                            navController.navigate(Routes.Home) {
                                 popUpTo(Routes.IntroWelcome) { inclusive = true }
                             }
+                            navigateTopTab(Routes.Search)
                         },
                         onGoHome = {
                             navController.navigate(Routes.Home) {
@@ -393,6 +404,7 @@ fun SkillPulseNavGraph(
                         onMyComments = { navController.navigate(Routes.MyComments) },
                         onMyBookmarks = { navController.navigate(Routes.MyBookmarks) },
                         onLoggedOut = {
+                            introQuizViewModel.reset()
                             navController.navigate(Routes.SignIn) {
                                 popUpTo(0) { inclusive = true }
                             }

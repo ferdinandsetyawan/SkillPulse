@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -27,11 +29,14 @@ fun SplashScreen(
     onNavigateToIntroQuiz: () -> Unit,
     onNavigateToHome: () -> Unit
 ) {
+    val latestUser by rememberUpdatedState(currentUser)
+
     LaunchedEffect(Unit) {
         delay(1200)
+        val user = latestUser
         when {
-            currentUser == null -> onNavigateToSignIn()
-            !currentUser.onboardingCompleted -> onNavigateToIntroQuiz()
+            user == null -> onNavigateToSignIn()
+            !user.onboardingCompleted -> onNavigateToIntroQuiz()
             else -> onNavigateToHome()
         }
     }

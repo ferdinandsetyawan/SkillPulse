@@ -1,5 +1,6 @@
 package com.skillpulse.app.ui.components
 
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Visibility
@@ -65,6 +67,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -592,8 +595,16 @@ fun UserInitialAvatar(
     name: String,
     size: Dp = 44.dp,
     cornerRadius: Dp = SkillPulseTokens.MediaRadius,
+    avatarPath: String? = null,
     modifier: Modifier = Modifier
 ) {
+    val avatarBitmap = remember(avatarPath) {
+        if (avatarPath.isNullOrBlank()) {
+            null
+        } else {
+            runCatching { BitmapFactory.decodeFile(avatarPath)?.asImageBitmap() }.getOrNull()
+        }
+    }
     val initials = remember(name) {
         val parts = name.trim().split(" ").filter { it.isNotBlank() }
         when {
@@ -609,12 +620,21 @@ fun UserInitialAvatar(
             .background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = initials,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            fontWeight = FontWeight.Bold
-        )
+        if (avatarBitmap != null) {
+            Image(
+                bitmap = avatarBitmap,
+                contentDescription = "$name avatar",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Text(
+                text = initials,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                fontWeight = FontWeight.Bold
+            )
+        }
     }
 }
 
@@ -624,19 +644,67 @@ fun SkillBadgeIcon(
     size: Dp = 44.dp,
     modifier: Modifier = Modifier
 ) {
+    val code = badgeText.trim().uppercase()
+    val logoResId = when (code) {
+        "KT" -> R.drawable.ic_skill_kotlin
+        "GIT" -> R.drawable.ic_skill_git
+        "FIG" -> R.drawable.ic_skill_figma
+        "UX" -> R.drawable.ic_skill_uiux
+        "SQL" -> R.drawable.ic_skill_sql
+        "AI" -> R.drawable.ic_skill_ai
+        "SPK" -> R.drawable.ic_skill_speaking
+        "TM" -> R.drawable.ic_skill_timemanagement
+        else -> null
+    }
+    val containerColor = if (logoResId != null) {
+        Color.White
+    } else {
+        MaterialTheme.colorScheme.surfaceVariant
+    }
+
     Box(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(SkillPulseTokens.MediaRadius))
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(containerColor),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = badgeText.take(3).uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
+        when {
+            logoResId != null -> {
+                Image(
+                    painter = painterResource(id = logoResId),
+                    contentDescription = "$code skill logo",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(size * 0.14f)
+                )
+            }
+            code == "GL" || code == "LS" -> {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                    contentDescription = if (code == "GL") "Glossary" else "Lesson",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(size * 0.52f)
+                )
+            }
+            code == "EX" -> {
+                Icon(
+                    imageVector = Icons.Filled.Quiz,
+                    contentDescription = "Exercise",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(size * 0.52f)
+                )
+            }
+            else -> {
+                Text(
+                    text = code.take(3),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
     }
 }
 

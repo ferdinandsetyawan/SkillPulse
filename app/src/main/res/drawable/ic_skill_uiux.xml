@@ -1,0 +1,35 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Wireframe window card -->
+    <path
+        android:fillColor="#EDE9FE"
+        android:pathData="M10,8 H38 A4,4 0 0 1 42,12 V36 A4,4 0 0 1 38,40 H10 A4,4 0 0 1 6,36 V12 A4,4 0 0 1 10,8 Z" />
+    <!-- Top toolbar -->
+    <path
+        android:fillColor="#6D28D9"
+        android:pathData="M10,8 H38 A4,4 0 0 1 42,12 V16 H6 V12 A4,4 0 0 1 10,8 Z" />
+    <!-- Window dots -->
+    <path
+        android:fillColor="#DDD6FE"
+        android:pathData="M11.5,11 A1.2,1.2 0 1 1 11.5,13.4 A1.2,1.2 0 1 1 11.5,11 Z" />
+    <path
+        android:fillColor="#DDD6FE"
+        android:pathData="M15.5,11 A1.2,1.2 0 1 1 15.5,13.4 A1.2,1.2 0 1 1 15.5,11 Z" />
+    <!-- Layout grid blocks -->
+    <path
+        android:fillColor="#8B5CF6"
+        android:pathData="M11,20 H22 A1.5,1.5 0 0 1 23.5,21.5 V34.5 A1.5,1.5 0 0 1 22,36 H11 A1.5,1.5 0 0 1 9.5,34.5 V21.5 A1.5,1.5 0 0 1 11,20 Z" />
+    <path
+        android:fillColor="#06B6D4"
+        android:pathData="M27,20 H37 A1.5,1.5 0 0 1 38.5,21.5 V26 A1.5,1.5 0 0 1 37,27.5 H27 A1.5,1.5 0 0 1 25.5,26 V21.5 A1.5,1.5 0 0 1 27,20 Z" />
+    <path
+        android:fillColor="#C4B5FD"
+        android:pathData="M27,30 H37 A1.5,1.5 0 0 1 38.5,31.5 V34.5 A1.5,1.5 0 0 1 37,36 H27 A1.5,1.5 0 0 1 25.5,34.5 V31.5 A1.5,1.5 0 0 1 27,30 Z" />
+    <!-- Angled design stylus accent -->
+    <path
+        android:fillColor="#EC4899"
+        android:pathData="M31,34 L39.5,25.5 A1.8,1.8 0 0 1 42,28 L33.5,36.5 L29.5,37.5 Z" />
+</vector>

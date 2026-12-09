@@ -1,7 +1,7 @@
 package com.skillpulse.app.ui.screens.lesson
 
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -345,8 +345,10 @@ fun LessonDetailScreen(
                 viewModel.closeGlossarySheet()
             },
             onOpenReferenceUrl = { url ->
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                context.startActivity(intent)
+                runCatching {
+                    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+                    context.startActivity(intent)
+                }
             },
             onDismiss = viewModel::closeGlossarySheet
         )

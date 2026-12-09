@@ -75,6 +75,12 @@ class IntroQuizViewModel(
         }
     }
 
+    fun reset() {
+        _uiState.value = IntroQuizUiState(
+            questions = skillRepository.getIntroQuizQuestions()
+        )
+    }
+
     companion object {
         fun factory(
             authRepository: AuthRepository,
